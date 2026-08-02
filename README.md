@@ -1,6 +1,6 @@
 # Retina OPL — a computer vision model of the outer retina
 
-![Six-panel live view](./screenshots/six_panel.png)
+![Six-panel live view](screenshots/six_panel.png)
 
 The eye does not send a picture to the brain. Before any signal leaves the retina it has
 already been turned into contrast and colour differences. This is a working model of that
@@ -63,6 +63,8 @@ edge reports strongly. The retina sends **contrast**, not brightness.
 (L−M) and blue-vs-yellow (S−(L+M)/2) — not R, G, B. Output then splits into **ON** cells
 (bright centre) and **OFF** cells (dark centre).
 
+![Biology to computer vision](screenshots/biology_to_cv.png)
+
 | Biology | Code |
 |---|---|
 | Cones L, M, S | linearise sRGB, then RGB→LMS matrix |
@@ -107,7 +109,7 @@ frame.
 The approach: **test on images whose correct answer is known beforehand**, so agreement
 is evidence rather than impression.
 
-![Colour dots on grey](./screenshots/color_dots_on_grey.png)
+![Colour dots on grey](screenshots/color_dots_on_grey.png)
 
 Three dots on grey. Look at the brightness panel: the **red dot has almost vanished**
 (`0.0379` against a `0.0360` background) while green is clearly there (`0.1016`). Red
@@ -116,7 +118,7 @@ but all three dots appear strongly in the colour channels. The same object is in
 to one pathway and obvious to another, which is direct proof the two pathways are
 independent.
 
-![Red-green edge](./screenshots/red_green_edge.png)
+![Red-green edge](screenshots/red_green_edge.png)
 
 A red/green edge. The 1-D profile shows the centre-surround overshoot at the boundary,
 and the opponent channels separate the two sides. On neutral grey both colour channels
@@ -135,7 +137,7 @@ Two measured fixes worth noting:
 
 ## Performance
 
-![Benchmark output](./screenshots/benchmark.png)
+![Benchmark output](screenshots/benchmark.png)
 
 **RTX 2060, 480 px, 12,096 frames across four videos.** Model time is stable at
 **20.2–20.7 ms** regardless of scene content — cost depends on processing resolution,

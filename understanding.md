@@ -1,7 +1,7 @@
 # Emulating the Retina's Outer Plexiform Layer
 
-A working model of the outer retina photoreceptors, horizontal cells, ON/OFF bipolar
-cells as a real-time computer vision pipeline.
+A working model of the outer retina — photoreceptors, horizontal cells, ON/OFF bipolar
+cells — as a real-time computer vision pipeline.
 
 ---
 
@@ -16,16 +16,16 @@ sunlight and in a dim room.
 
 **Every cell compares itself to its neighbourhood.** Horizontal cells average a wide
 area and subtract it. A cell inside a flat region reports almost nothing; a cell on an
-edge reports strongly. The retina sends **contrast**, not brightness the same
+edge reports strongly. The retina sends **contrast**, not brightness — the same
 operation as a Difference of Gaussians.
 
 **Colour is sent as differences.** Horizontal cells also compare *across* cone types.
 The retina outputs brightness (L+M), red-vs-green (L−M), and blue-vs-yellow
-(S−(L+M)/2) not R, G, B. The output then splits into **ON** cells (bright centre) and
+(S−(L+M)/2) — not R, G, B. The output then splits into **ON** cells (bright centre) and
 **OFF** cells (dark centre).
 
 **The part that matters most:** neurons are slow. They charge and discharge over time.
-An image filter has no such behaviour give it the same frame twice and it answers
+An image filter has no such behaviour — give it the same frame twice and it answers
 identically. To behave like a neuron, the model must **remember its previous state**.
 Everything temporal follows from that.
 
@@ -33,8 +33,10 @@ Everything temporal follows from that.
 
 ## 1. Biology to code
 
+![Biology to computer vision](screenshots/biology_to_cv.png)
+
 `retina.py` holds a `Retina` class. One frame in, all channels out. It **keeps state
-between frames** that is what makes it a dynamical system rather than a filter.
+between frames** — that is what makes it a dynamical system rather than a filter.
 
 | Biology | Code |
 |---|---|
@@ -54,7 +56,7 @@ between frames** that is what makes it a dynamical system rather than a filter.
 perfectly inside flat areas, so every region interior becomes zero and only edges
 survive. Real inhibition is strong but not total. Measured on three coloured discs: at
 1.0 all interiors read `0.000`; at 0.85 they read `0.038 / 0.102 / 0.011` against a
-`0.036` background regions survive, edges still stand out.
+`0.036` background — regions survive, edges still stand out.
 
 **Why colour is a difference divided by a sum.**
 
@@ -65,12 +67,12 @@ blue-yellow = (S − (L+M)/2) / (L + M + S + eps)
 
 The *subtraction* removes brightness. An earlier version compared a centre cone against
 a *blurred* surround cone; brightness leaked back in and the colour channels came out
-**93% correlated** with the brightness channel nearly a copy of it. Subtracting cone
+**93% correlated** with the brightness channel — nearly a copy of it. Subtracting cone
 types at the *same point* dropped that to **10–30%**.
 
 The *division* is gain control, the reason a red object still looks red in dim light.
 Without it, the same red at half the light gives half the response. Measured: response
-ratio for one colour at two brightness levels was **4.11×** before, **1.00×** after 
+ratio for one colour at two brightness levels was **4.11×** before, **1.00×** after —
 while red and green kept **opposite signs** (`+0.277`, `−0.067`), so the colour
 information survives.
 
@@ -90,7 +92,7 @@ A computer cannot do continuous time. Using one frame as the time step:
 V[now] = V[before] + alpha · ( input[now] − V[before] )
 ```
 
-A one-line IIR filter. The important part is `V[before]` **today's answer depends on
+A one-line IIR filter. The important part is `V[before]` — **today's answer depends on
 yesterday's**. That is the memory a neuron has and a filter does not.
 
 Two filters run at different speeds: photoreceptor `alpha = 0.6` (fast, follows the
@@ -100,7 +102,7 @@ input), horizontal cell `alpha = 0.1` (slow, lags behind).
 at once while the slow surround is still catching up. The two disagree strongly for a
 moment, so `centre − surround` spikes, then settles as the surround catches up.
 
-Measured settled on dark, then a sudden bright input:
+Measured — settled on dark, then a sudden bright input:
 
 | Frame | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
@@ -110,13 +112,13 @@ Rises, peaks at frame 3, decays. On a moving-object clip the variation was **10�
 than the same model with memory off (std `0.0022` vs `0.0002`), which stayed flat at
 `0.141` every frame.
 
-**Static mode is not separate code.** `alpha = 1.0` gives `V[now] = input[now]` the
+**Static mode is not separate code.** `alpha = 1.0` gives `V[now] = input[now]` — the
 filter forgets everything and the model collapses to a plain Difference of Gaussians.
 Static is this same model in the limit of infinitely fast neurons.
 
 **One consequence:** the alphas are per *frame*, so 60 fps video gives effectively faster
 neurons than 30 fps at the same settings. This is also why output is recorded at the
-*source* frame rate one output frame is one tick of the scene's clock, however long it
+*source* frame rate — one output frame is one tick of the scene's clock, however long it
 took to compute.
 
 ---
@@ -127,26 +129,26 @@ The principle: **use test images whose correct answer is known beforehand**, so
 agreement is evidence rather than impression. `code_01` generates them.
 
 Spatial behaviour is tested on **still images** with memory off. Temporal behaviour is
-tested on **video** a still image has no time axis, so repeating one frame would only
+tested on **video** — a still image has no time axis, so repeating one frame would only
 show the filter charging from zero, which proves nothing about the stimulus.
 
 **Brightness:** step edge → response at the boundary only. Spots on a flat field →
 strong at the spot, quiet elsewhere. Uniform field → almost nothing. All confirmed.
 
-**Colour:** red spot on green, red/green edge, blue/yellow edge, dots on grey each
+**Colour:** red spot on green, red/green edge, blue/yellow edge, dots on grey — each
 drives one opponent channel. All confirmed. On neutral grey both colour channels read
 exactly `0.000`, because grey has `L = M`.
 
-**The strongest test an isoluminant stimulus.** A red disc on a grey background of
+**The strongest test — an isoluminant stimulus.** A red disc on a grey background of
 *exactly matching brightness*. The matching grey (114) was calculated in the model's own
-colour space, not chosen by eye the two differ in brightness by under `0.002`.
+colour space, not chosen by eye — the two differ in brightness by under `0.002`.
 
 | Channel | Inside disc | Background | Meaning |
 |---|---|---|---|
 | Brightness | `0.0462` | `0.0467` | disc is **invisible** here |
 | Red–green | `0.2752` | `0.0000` | disc is **clearly visible** here |
 
-The same object is invisible to one pathway and obvious to the other direct proof the
+The same object is invisible to one pathway and obvious to the other — direct proof the
 two pathways are independent and carry different information.
 
 ---
@@ -166,7 +168,7 @@ they are opposites.
 | bottle | 1189 | 29.83 | 20.71 | 47.17 |
 | person | 1394 | 10.00 | 20.35 | 47.87 |
 
-Model time barely moves **20.2–20.7 ms** across all four. Cost depends on processing
+Model time barely moves — **20.2–20.7 ms** across all four. Cost depends on processing
 resolution, not scene content. Two numbers are reported: **algorithm FPS (~44)**, the
 model alone, and **wall FPS (~15–17)**, including drawing six panels and encoding video.
 The algorithm figure is identical with or without recording, because drawing and
@@ -186,20 +188,20 @@ encoding sit outside the timed section.
 **The biggest single cost is not maths.** A third of the budget is copying results back
 from the GPU. Without it, compute alone is `13.56 ms` ≈ **74 FPS**. Blurs are 41%, so
 spatial pooling is the real arithmetic cost. The next optimisation is therefore not a
-faster filter but keeping data on the GPU drawing there and transferring one finished
+faster filter but keeping data on the GPU — drawing there and transferring one finished
 image instead of twelve arrays.
 
 **Camera settings that change behaviour.** Resolution sets the spatial scale (receptive
 fields are in pixels, so frames are resized to a fixed height). Frame rate is the time
 step, scaling effective neuron speed. Exposure and gain act as light-level changes,
 absorbed by the log compression and colour gain control. White balance shifts cone
-ratios and moves the colour channels directly the setting with the largest effect.
+ratios and moves the colour channels directly — the setting with the largest effect.
 
 **Optimisations.** A 256-entry lookup table replaces a per-pixel power function for the
 sRGB curve (identical output, **1.8×** faster on what had been the slowest stage).
 Gaussians are separable, done as two 1-D passes. Time filters are recursive, so memory
-of the past costs one value per pixel with no frame history. Two backends 
-NumPy/OpenCV and PyTorch/CUDA are selected automatically and agree to within
+of the past costs one value per pixel with no frame history. Two backends —
+NumPy/OpenCV and PyTorch/CUDA — are selected automatically and agree to within
 `4.75e-04` on every channel, confirming they are the same model.
 
 ---
